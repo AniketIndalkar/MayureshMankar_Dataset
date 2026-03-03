@@ -1,16 +1,32 @@
-# ==============================
+# ==========================================
 # PRACTICAL 5: Hypothesis Testing & ANOVA
-# ==============================
+# ==========================================
 
-# Load dataset
+# ------------------------------
+# INSTALL REQUIRED PACKAGES (Run once)
+# ------------------------------
+install.packages("AICcmodavg")
+install.packages("ggplot2")
+install.packages("gridExtra")
+
+# ------------------------------
+# LOAD LIBRARIES
+# ------------------------------
+library(AICcmodavg)
+library(ggplot2)
+library(gridExtra)
+
+# ------------------------------
+# LOAD DATASET
+# ------------------------------
 data <- read.csv("C:/Users/aniket indalkar/Downloads/36_Aniket_ds-1 - Aniket Indalkar.csv",
                  stringsAsFactors = FALSE)
 
-# Clean column names
+# Clean column names (important for long survey names)
 names(data) <- make.names(names(data))
 
 # ------------------------------
-# Likert Scale Conversion Function
+# LIKERT SCALE CONVERSION FUNCTION
 # ------------------------------
 likert_map <- function(x) {
   x <- trimws(x)
@@ -23,31 +39,28 @@ likert_map <- function(x) {
 }
 
 # ------------------------------
-# Convert Required Variables
+# CONVERT VARIABLES FOR T-TEST
 # ------------------------------
-
-# Stress due to workload
 data$stress_workload <- likert_map(
   data$X1..How.often.do.you.feel.stressed.due.to.academic.workload.
 )
 
-# Exam pressure
 data$exam_pressure <- likert_map(
   data$X2..How.much.pressure.do.you.feel.during.examinations.or.test.preparation.
 )
 
-# Remove missing values for t-test
+# Remove missing values
 valid_data <- na.omit(data[, c("stress_workload", "exam_pressure")])
 
 # ------------------------------
-# One-Sample t-Test
+# ONE-SAMPLE T-TEST
 # H0: Mean stress = 3
 # ------------------------------
 one_sample_test <- t.test(valid_data$stress_workload, mu = 3)
 print(one_sample_test)
 
 # ------------------------------
-# Paired t-Test
+# PAIRED T-TEST
 # H0: Mean difference = 0
 # ------------------------------
 paired_test <- t.test(
@@ -58,14 +71,11 @@ paired_test <- t.test(
 print(paired_test)
 
 # ------------------------------
-# ANOVA Section
+# PREPARE VARIABLES FOR ANOVA
 # ------------------------------
-
-# Predictor variables
 data$Year_of_Study <- as.factor(data$Year.of.Study)
 data$Gender <- as.factor(data$What.is.your.gender.)
 
-# Outcome variable for ANOVA
 data$Stress_Workload <- as.numeric(factor(
   data$X1..How.often.do.you.feel.stressed.due.to.academic.workload.,
   levels = c("Never", "Rarely", "Sometimes", "Often", "Very Often", "Always"),
@@ -73,34 +83,29 @@ data$Stress_Workload <- as.numeric(factor(
 ))
 
 # ------------------------------
-# One-Way ANOVA
+# ONE-WAY ANOVA
 # H0: Mean stress same across Years
 # ------------------------------
 one_way_aov <- aov(Stress_Workload ~ Year_of_Study, data = data)
 summary(one_way_aov)
 
 # ------------------------------
-# Two-Way ANOVA
+# TWO-WAY ANOVA
 # ------------------------------
 two_way_aov <- aov(Stress_Workload ~ Year_of_Study * Gender, data = data)
 summary(two_way_aov)
 
 # ------------------------------
-# Model Comparison (AIC)
+# MODEL COMPARISON USING AIC
 # ------------------------------
-library(AICcmodavg)
-
 model.set <- list(one_way_aov, two_way_aov)
 model.names <- c("One_Way_ANOVA", "Two_Way_ANOVA")
 
 aictab(model.set, modnames = model.names)
 
 # ------------------------------
-# Visualization
+# VISUALIZATION
 # ------------------------------
-library(ggplot2)
-library(gridExtra)
-
 plot1 <- ggplot(data, aes(x = Year_of_Study,
                           y = Stress_Workload,
                           fill = Year_of_Study)) +
@@ -120,3 +125,9 @@ plot2 <- ggplot(data, aes(x = Year_of_Study,
        y = "Stress Level (1–5)")
 
 grid.arrange(plot1, plot2, ncol = 2)
+
+
+one_sample_test
+paired_test
+summary(one_way_aov)
+summary(two_way_aov)
